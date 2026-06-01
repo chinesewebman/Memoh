@@ -1403,9 +1403,12 @@ WHERE m.bot_id = ?1
   AND (?6 IS NULL OR m.role = ?6)
   AND (?7 IS NULL OR (
     CASE
+      WHEN NOT json_valid(m.content)
+        THEN ''
       WHEN json_type(json_extract(m.content, '$.content')) = 'text'
         THEN json_extract(m.content, '$.content')
-      WHEN json_type(json_extract(m.content, '$.content')) = 'array'
+      WHEN json_type(m.content) = 'object'
+        AND json_type(m.content, '$.content') = 'array'
         THEN (SELECT COALESCE(group_concat(json_extract(j.value, '$.text'), ' '), '')
               FROM json_each(json_extract(m.content, '$.content')) AS j
               WHERE json_extract(j.value, '$.type') = 'text')

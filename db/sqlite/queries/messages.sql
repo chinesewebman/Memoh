@@ -241,6 +241,10 @@ WHERE m.session_id = sqlc.arg(session_id)
 ORDER BY m.created_at ASC
 LIMIT sqlc.arg(max_count);
 
+-- name: CountMessagesByBot :one
+SELECT COUNT(*) FROM bot_history_messages
+WHERE bot_id = sqlc.arg(bot_id);
+
 -- name: DeleteMessagesByBot :exec
 DELETE FROM bot_history_messages
 WHERE bot_id = sqlc.arg(bot_id);
@@ -337,7 +341,8 @@ WHERE m.bot_id = sqlc.arg(bot_id)
         THEN ''
       WHEN json_type(json_extract(m.content, '$.content')) = 'text'
         THEN json_extract(m.content, '$.content')
-      WHEN json_type(json_extract(m.content, '$.content')) = 'array'
+      WHEN json_type(m.content) = 'object'
+        AND json_type(m.content, '$.content') = 'array'
         THEN (SELECT COALESCE(group_concat(json_extract(j.value, '$.text'), ' '), '')
               FROM json_each(json_extract(m.content, '$.content')) AS j
               WHERE json_extract(j.value, '$.type') = 'text')
